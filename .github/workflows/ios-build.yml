@@ -1,0 +1,26 @@
+name: Build Source Engine iOS
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Build Dependencies
+        run: |
+          brew install pkg-config sdl2 freetype openal-soft opus
+
+      - name: Check Waf Options & Build
+        run: |
+          python3 ./waf --help
+          python3 ./waf configure -T release --64bits --prefix=''
+          python3 ./waf build -j$(sysctl -n hw.ncpu)
+
+      - name: Upload Build Output
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-engine-build
+          path: build/
