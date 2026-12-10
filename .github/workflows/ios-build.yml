@@ -9,13 +9,25 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Inspect iOS Scripts & Build
+      - name: Build Freetype2 Static Lib for iOS ARM64
         run: |
-          ls -la scripts/
-          cat thirdparty/build.sh
-          for f in scripts/*ios* scripts/*darwin* scripts/*macos*; do
-            [ -f "$f" ] && echo "=== $f ===" && cat "$f"
-          done
+          mkdir -p lib/darwin/aarch64
+          cmake -S thirdparty/freetype -B thirdparty/freetype/build_ios \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DFT_DISABLE_HARFBUZZ=ON \
+            -DFT_DISABLE_BZIP2=ON \
+            -DFT_DISABLE_PNG=ON \
+            -DFT_DISABLE_BROTLI=ON \
+            -DFT_DISABLE_ZLIB=ON
+          cmake --build thirdparty/freetype/build_ios --config Release -j$(sysctl -n hw.ncpu)
+          find thirdparty/freetype/build_ios -name "libfreetype*.a" -exec cp {} lib/darwin/aarch64/libfreetype2.a \;
+          ls -lh lib/darwin/aarch64/
+
+      - name: Configure & Build Source Engine for iOS ARM64
+        run: |
           find . -name "wscript*" -exec sed -i '' 's/-mfpmath=sse//g' {} +
           export CFLAGS="-Wno-unused-command-line-argument"
           export CXXFLAGS="-Wno-unused-command-line-argument"
@@ -39,3 +51,4 @@ jobs:
           path: |
             *.ipa
             build/
+
