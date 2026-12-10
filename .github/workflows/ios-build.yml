@@ -9,10 +9,12 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Inspect Repo & Configure iOS Build
+      - name: Configure & Build for iOS ARM64
         run: |
-          ls -la
-          python3 ./waf configure -T release --ios --togles --skip-sdl2-sanity-check --prefix=''
+          export IOS_SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          export CC="$(xcrun --sdk iphoneos -f clang) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0"
+          export CXX="$(xcrun --sdk iphoneos -f clang++) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0"
+          python3 ./waf configure -T release --ios --togles --skip-sdl2-sanity-check --prefix='' || (cat build/config.log && exit 1)
           python3 ./waf build -j$(sysctl -n hw.ncpu)
 
       - name: Package Unsigned IPA
