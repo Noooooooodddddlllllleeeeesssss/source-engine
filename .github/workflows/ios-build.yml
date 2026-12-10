@@ -3,24 +3,32 @@ on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: macos-15-intel
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
 
-      - name: Install Build Dependencies
+      - name: Inspect Repo & Configure iOS Build
         run: |
-          brew install pkg-config sdl2 freetype openal-soft opus
-
-      - name: Check Waf Options & Build
-        run: |
-          python3 ./waf --help
-          python3 ./waf configure -T release --64bits --prefix=''
+          ls -la
+          python3 ./waf configure -T release --ios --togles --skip-sdl2-sanity-check --prefix=''
           python3 ./waf build -j$(sysctl -n hw.ncpu)
+
+      - name: Package Unsigned IPA
+        run: |
+          ls -la build/
+          if [ -d build/*.app ]; then
+            mkdir -p Payload
+            cp -r build/*.app Payload/
+            zip -r SourceEngine-iOS-unsigned.ipa Payload
+          fi
 
       - name: Upload Build Output
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: source-engine-build
-          path: build/
+          name: SourceEngine-iOS-Output
+          path: |
+            *.ipa
+            build/
