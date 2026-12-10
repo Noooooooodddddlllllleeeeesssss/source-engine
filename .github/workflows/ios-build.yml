@@ -31,20 +31,22 @@ jobs:
           # 3. libpng
           (cd thirdparty/libpng && sed -i '' 's/#.*include <fp.h>/#include <math.h>/g' pngpriv.h && CC="$IOS_CC" ./configure --host=aarch64-apple-darwin --enable-static --disable-shared && make -j$(sysctl -n hw.ncpu) && cp .libs/libpng16.a ../../lib/darwin/aarch64/libpng.a && cp .libs/libpng16.a ../../lib/darwin/aarch64/libpng16.a)
 
-          # 4. libcurl (via CMake with cross-compile poll flag)
+          # 4. libcurl
           cmake -S thirdparty/curl -B /tmp/deps/curl_build \
             -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
             -DBUILD_SHARED_LIBS=OFF -DBUILD_CURL_EXE=OFF -DCMAKE_USE_OPENSSL=OFF -DCMAKE_USE_SECTRANSP=OFF -DCURL_DISABLE_LDAP=ON -DCURL_DISABLE_LDAPS=ON -DHTTP_ONLY=ON -DUSE_LIBIDN2=OFF -DCURL_USE_LIBPSL=OFF -DCURL_ZSTD=OFF -DCURL_BROTLI=OFF -DHAVE_POLL_FINE_EXITCODE=0
           cmake --build /tmp/deps/curl_build --config Release -j$(sysctl -n hw.ncpu)
           find /tmp/deps/curl_build -name "libcurl*.a" -exec cp {} lib/darwin/aarch64/libcurl.a \;
 
-          # 5. SDL2
+          # 5. SDL2 (fix Objective-C C99 declaration warning)
           SDL_DIR=$([ -f thirdparty/SDL-src/CMakeLists.txt ] && echo thirdparty/SDL-src || echo thirdparty/SDL)
           cmake -S "$SDL_DIR" -B /tmp/deps/sdl_build \
             -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+            -DCMAKE_C_FLAGS="-Wno-error=declaration-after-statement" \
             -DBUILD_SHARED_LIBS=OFF -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST=OFF
           cmake --build /tmp/deps/sdl_build --config Release -j$(sysctl -n hw.ncpu)
           find /tmp/deps/sdl_build -name "libSDL2*.a" -exec cp {} lib/darwin/aarch64/libSDL2.a \;
+          find /tmp/deps/sdl_build -name "libSDL2main*.a" -exec cp {} lib/darwin/aarch64/libSDL2main.a \;
 
           ls -lh lib/darwin/aarch64/
 
@@ -73,3 +75,4 @@ jobs:
           path: |
             *.ipa
             build/
+
