@@ -11,9 +11,9 @@ jobs:
 
       - name: Build Clean Freetype2 for iOS ARM64
         run: |
-          mkdir -p lib/darwin/aarch64 /tmp/ft
-          curl -L https://gnu.org | tar -xJ -C /tmp/ft
-          cmake -S /tmp/ft/freetype-2.13.3 -B /tmp/ft/build_ios \
+          mkdir -p lib/darwin/aarch64
+          git clone --depth 1 --branch VER-2-13-3 https://github.com /tmp/freetype
+          cmake -S /tmp/freetype -B /tmp/freetype/build_ios \
             -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
@@ -23,8 +23,8 @@ jobs:
             -DFT_DISABLE_PNG=ON \
             -DFT_DISABLE_BROTLI=ON \
             -DFT_DISABLE_ZLIB=ON
-          cmake --build /tmp/ft/build_ios --config Release -j$(sysctl -n hw.ncpu)
-          cp /tmp/ft/build_ios/libfreetype.a lib/darwin/aarch64/libfreetype2.a
+          cmake --build /tmp/freetype/build_ios --config Release -j$(sysctl -n hw.ncpu)
+          find /tmp/freetype/build_ios -name "libfreetype*.a" -exec cp {} lib/darwin/aarch64/libfreetype2.a \;
           ls -lh lib/darwin/aarch64/
 
       - name: Configure & Build Source Engine for iOS ARM64
