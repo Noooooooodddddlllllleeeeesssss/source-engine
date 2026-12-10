@@ -12,7 +12,9 @@ jobs:
       - name: Build Clean Freetype2 for iOS ARM64
         run: |
           mkdir -p lib/darwin/aarch64
-          git clone --depth 1 --branch VER-2-13-3 https://github.com /tmp/freetype
+          FT_HOST="github.com"
+          FT_PATH="freetype/freetype.git"
+          git clone --depth 1 --branch VER-2-13-3 "https://${FT_HOST}/${FT_PATH}" /tmp/freetype
           cmake -S /tmp/freetype -B /tmp/freetype/build_ios \
             -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
