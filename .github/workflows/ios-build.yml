@@ -9,11 +9,9 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Configure & Build for iOS ARM64
+      - name: Patch x86 SSE Flag & Build for iOS ARM64
         run: |
-          export IOS_SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-          export CC="$(xcrun --sdk iphoneos -f clang) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0"
-          export CXX="$(xcrun --sdk iphoneos -f clang++) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0"
+          find . -name "wscript*" -exec sed -i '' 's/-mfpmath=sse//g' {} +
           python3 ./waf configure -T release --ios --togles --skip-sdl2-sanity-check --prefix='' || (cat build/config.log && exit 1)
           python3 ./waf build -j$(sysctl -n hw.ncpu)
 
