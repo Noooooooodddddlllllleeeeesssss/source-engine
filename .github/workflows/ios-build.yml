@@ -9,22 +9,18 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Check Repo Libs & Build Freetype2 for iOS
+      - name: Inspect Scripts & Build Thirdparty Libs for iOS
         run: |
-          ls -la lib/ || true
-          ls -la thirdparty/ || true
-          cat .github/workflows/build.yml || true
-          mkdir -p lib/darwin/aarch64
-          cd thirdparty/freetype
-          export IOS_SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-          export CC="$(xcrun --sdk iphoneos -f clang) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=12.0"
-          ./configure --host=aarch64-apple-darwin --prefix=$PWD/out --without-png --without-harfbuzz --without-bzip2 --without-brotli --enable-static --disable-shared
-          make -j$(sysctl -n hw.ncpu)
-          cp objs/.libs/libfreetype.a ../../lib/darwin/aarch64/libfreetype2.a
+          ls -la scripts/
+          cat thirdparty/build.sh
+          cat scripts/build-macos-amd64.sh || true
+          find . -maxdepth 3 -iname "*ios*"
 
-      - name: Patch x86 SSE Flag & Build for iOS ARM64
+      - name: Run Thirdparty Build & Waf iOS Build
         run: |
           find . -name "wscript*" -exec sed -i '' 's/-mfpmath=sse//g' {} +
+          cd thirdparty && bash build.sh ios || bash build.sh darwin || true
+          cd ..
           python3 ./waf configure -T release --ios --togles --skip-sdl2-sanity-check --prefix='' || (cat build/config.log && exit 1)
           python3 ./waf build -j$(sysctl -n hw.ncpu)
 
