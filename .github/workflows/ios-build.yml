@@ -17,6 +17,7 @@ jobs:
             -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+            -DCMAKE_C_FLAGS="-DByte=unsigned\ char" \
             -DBUILD_SHARED_LIBS=OFF \
             -DFT_DISABLE_HARFBUZZ=ON \
             -DFT_DISABLE_BZIP2=ON \
