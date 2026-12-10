@@ -29,8 +29,8 @@ jobs:
           # 2. libjpeg (from repo thirdparty/libjpeg)
           (cd thirdparty/libjpeg && CC="$IOS_CC" ./configure --host=aarch64-apple-darwin --enable-static --disable-shared && make -j$(sysctl -n hw.ncpu) && cp .libs/libjpeg.a ../../lib/darwin/aarch64/)
 
-          # 3. libpng (patch legacy fp.h header for iOS)
-          (cd thirdparty/libpng && sed -i '' 's/#.*include <fp.h>//g' pngpriv.h && CC="$IOS_CC" ./configure --host=aarch64-apple-darwin --enable-static --disable-shared && make -j$(sysctl -n hw.ncpu) && cp .libs/libpng16.a ../../lib/darwin/aarch64/libpng.a && cp .libs/libpng16.a ../../lib/darwin/aarch64/libpng16.a)
+          # 3. libpng (replace legacy fp.h with standard math.h for iOS)
+          (cd thirdparty/libpng && sed -i '' 's/#.*include <fp.h>/#include <math.h>/g' pngpriv.h && CC="$IOS_CC" ./configure --host=aarch64-apple-darwin --enable-static --disable-shared && make -j$(sysctl -n hw.ncpu) && cp .libs/libpng16.a ../../lib/darwin/aarch64/libpng.a && cp .libs/libpng16.a ../../lib/darwin/aarch64/libpng16.a)
 
           # 4. libcurl (from repo thirdparty/curl)
           (cd thirdparty/curl && CC="$IOS_CC" ./configure --host=aarch64-apple-darwin --enable-static --disable-shared --without-ssl --without-libpsl --without-zstd --without-brotli --disable-ldap --disable-ldaps && make -j$(sysctl -n hw.ncpu) && cp lib/.libs/libcurl.a ../../lib/darwin/aarch64/)
