@@ -9,24 +9,40 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Build Clean Freetype2 for iOS ARM64
+      - name: Build All iOS ARM64 Static Libraries
         run: |
-          mkdir -p lib/darwin/aarch64
+          mkdir -p lib/darwin/aarch64 /tmp/deps
+          export IOS_SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          export IOS_CC="$(xcrun --sdk iphoneos -f clang) -arch arm64 -isysroot $IOS_SDK -mios-version-min=12.0"
+          export IOS_CXX="$(xcrun --sdk iphoneos -f clang++) -arch arm64 -isysroot $IOS_SDK -mios-version-min=12.0"
+
+          # 1. Freetype2
           FT_HOST="github.com"
           FT_PATH="freetype/freetype.git"
-          git clone --depth 1 --branch VER-2-13-3 "https://${FT_HOST}/${FT_PATH}" /tmp/freetype
-          cmake -S /tmp/freetype -B /tmp/freetype/build_ios \
-            -DCMAKE_SYSTEM_NAME=iOS \
-            -DCMAKE_OSX_ARCHITECTURES=arm64 \
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
-            -DBUILD_SHARED_LIBS=OFF \
-            -DFT_DISABLE_HARFBUZZ=ON \
-            -DFT_DISABLE_BZIP2=ON \
-            -DFT_DISABLE_PNG=ON \
-            -DFT_DISABLE_BROTLI=ON \
-            -DFT_DISABLE_ZLIB=ON
-          cmake --build /tmp/freetype/build_ios --config Release -j$(sysctl -n hw.ncpu)
-          find /tmp/freetype/build_ios -name "libfreetype*.a" -exec cp {} lib/darwin/aarch64/libfreetype2.a \;
+          git clone --depth 1 --branch VER-2-13-3 "https://${FT_HOST}/${FT_PATH}" /tmp/deps/freetype
+          cmake -S /tmp/deps/freetype -B /tmp/deps/ft_build \
+            -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+            -DBUILD_SHARED_LIBS=OFF -DFT_DISABLE_HARFBUZZ=ON -DFT_DISABLE_BZIP2=ON -DFT_DISABLE_PNG=ON -DFT_DISABLE_BROTLI=ON -DFT_DISABLE_ZLIB=ON
+          cmake --build /tmp/deps/ft_build --config Release -j$(sysctl -n hw.ncpu)
+          find /tmp/deps/ft_build -name "libfreetype*.a" -exec cp {} lib/darwin/aarch64/libfreetype2.a \;
+
+          # 2. libjpeg (from repo thirdparty/libjpeg)
+          (cd thirdparty/libjpeg && CC="$IOS_CC" ./configure --host=aarch64-apple-darwin --enable-static --disable-shared && make -j$(sysctl -n hw.ncpu) && cp .libs/libjpeg.a ../../lib/darwin/aarch64/)
+
+          # 3. libpng (from repo thirdparty/libpng)
+          (cd thirdparty/libpng && CC="$IOS_CC" ./configure --host=aarch64-apple-darwin --enable-static --disable-shared && make -j$(sysctl -n hw.ncpu) && cp .libs/libpng16.a ../../lib/darwin/aarch64/libpng.a && cp .libs/libpng16.a ../../lib/darwin/aarch64/libpng16.a)
+
+          # 4. libcurl (from repo thirdparty/curl)
+          (cd thirdparty/curl && CC="$IOS_CC" ./configure --host=aarch64-apple-darwin --enable-static --disable-shared --without-ssl --without-libpsl --without-zstd --without-brotli --disable-ldap --disable-ldaps && make -j$(sysctl -n hw.ncpu) && cp lib/.libs/libcurl.a ../../lib/darwin/aarch64/)
+
+          # 5. SDL2 (from repo thirdparty/SDL-src or SDL)
+          SDL_DIR=$([ -f thirdparty/SDL-src/CMakeLists.txt ] && echo thirdparty/SDL-src || echo thirdparty/SDL)
+          cmake -S "$SDL_DIR" -B /tmp/deps/sdl_build \
+            -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+            -DBUILD_SHARED_LIBS=OFF -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST=OFF
+          cmake --build /tmp/deps/sdl_build --config Release -j$(sysctl -n hw.ncpu)
+          find /tmp/deps/sdl_build -name "libSDL2*.a" -exec cp {} lib/darwin/aarch64/libSDL2.a \;
+
           ls -lh lib/darwin/aarch64/
 
       - name: Configure & Build Source Engine for iOS ARM64
@@ -34,7 +50,7 @@ jobs:
           find . -name "wscript*" -exec sed -i '' 's/-mfpmath=sse//g' {} +
           export CFLAGS="-Wno-unused-command-line-argument"
           export CXXFLAGS="-Wno-unused-command-line-argument"
-          python3 ./waf configure -T release --ios --togles --disable-warns --skip-sdl2-sanity-check --prefix='' || (cat build/config.log | tail -n 60 && exit 1)
+          python3 ./waf configure -T release --ios --togles --disable-warns --prefix='' || (cat build/config.log | tail -n 60 && exit 1)
           python3 ./waf build -j$(sysctl -n hw.ncpu)
 
       - name: Package Unsigned IPA
